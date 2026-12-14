@@ -1,6 +1,6 @@
-# PARLO 10 — Curso inicial de russo e sessões variadas
+# PARLO 11 — Curso inicial de russo e sessões variadas
 
-## Mudanças desta entrega
+## Mudanças.
 
 - Italiano e inglês mantêm seus IDs, dados de progresso e sessões existentes. As lições usam vários formatos — tradução, associação, completar e montar frases — com alternativas embaralhadas. Erros registrados e revisões vencidas podem ser priorizados nas atividades.
 - Novo curso inicial de russo para falantes de português, com alfabeto cirílico e pronúncia, cumprimentos, apresentações, números, vocabulário cotidiano e gramática básica. São 6 unidades, 18 lições, vocabulário editorial próprio e 14 verificações de gramática.
