@@ -64,7 +64,8 @@ export function createApp(repo,{siteURL='http://localhost:3000',production=false
     const contents=[...history.filter(m=>['user','model'].includes(m.role)&&typeof m.text==='string').map(m=>({role:m.role,parts:[{text:m.text.slice(0,2000)}]})),{role:'user',parts:[{text:message}]}];
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
     try{
-     const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
+     const configuredModel=process.env.GEMINI_MODEL?.trim();
+     const model=!configuredModel||configuredModel==='gemini-2.5-flash'?'gemini-3.5-flash-lite':configuredModel;
      const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({system_instruction:{parts:[{text:`Você é o tutor de conversação do PARLO. Ajude o estudante a aprender ${language}, responda em português quando explicar regras, corrija erros com gentileza e proponha exemplos curtos. Mantenha as respostas concisas e adequadas a iniciantes.`}]},contents,generationConfig:{temperature:.7,maxOutputTokens:700}})});
      const result=await response.json().catch(()=>({}));
      if(!response.ok){
