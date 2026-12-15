@@ -63,7 +63,22 @@ export function createApp(repo,{siteURL='http://localhost:3000',production=false
     const lang=['it','en','ru'].includes(b.language)?b.language:auth.user.preferred_language,language={it:'italiano',en:'inglês',ru:'russo'}[lang];
     const contents=[...history.filter(m=>['user','model'].includes(m.role)&&typeof m.text==='string').map(m=>({role:m.role,parts:[{text:m.text.slice(0,2000)}]})),{role:'user',parts:[{text:message}]}];
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
-    try{const model=process.env.GEMINI_MODEL||'gemini-2.5-flash',response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({system_instruction:{parts:[{text:`Você é o tutor de conversação do PARLO. Ajude o estudante a aprender ${language}, responda em português quando explicar regras, corrija erros com gentileza e proponha exemplos curtos. Mantenha as respostas concisas e adequadas a iniciantes.`}]},contents,generationConfig:{temperature:.7,maxOutputTokens:700}})});const result=await response.json().catch(()=>({}));if(!response.ok){console.error('Gemini request failed:',response.status);return json(res,502,{error:'O Gemini não conseguiu responder agora. Tente novamente.'})}const reply=result.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim();if(!reply)return json(res,502,{error:'A resposta do Gemini veio vazia. Tente reformular.'});return json(res,200,{reply})}finally{clearTimeout(timer)}
+    try{
+     const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
+     const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({system_instruction:{parts:[{text:`Você é o tutor de conversação do PARLO. Ajude o estudante a aprender ${language}, responda em português quando explicar regras, corrija erros com gentileza e proponha exemplos curtos. Mantenha as respostas concisas e adequadas a iniciantes.`}]},contents,generationConfig:{temperature:.7,maxOutputTokens:700}})});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok){
+      console.error('Gemini request failed:',response.status,result.error?.status||'unknown');
+      const errors={400:'A solicitação foi recusada pelo Gemini. Confira o modelo configurado em GEMINI_MODEL.',401:'A chave Gemini foi recusada. Confira GEMINI_API_KEY nas variáveis de produção da Vercel.',403:'A chave não tem permissão para usar este modelo. Confira o acesso à Gemini API no Google AI Studio.',404:'O modelo configurado não foi encontrado. Atualize GEMINI_MODEL nas variáveis da Vercel.',429:'O limite gratuito ou a cota do Gemini foi atingido. Confira os limites do projeto no Google AI Studio.',500:'O Gemini está instável no momento. Tente novamente em alguns instantes.',503:'O Gemini está temporariamente indisponível. Tente novamente em alguns instantes.'};
+      return json(res,502,{error:errors[response.status]||'O Gemini não conseguiu responder agora. Tente novamente.'});
+     }
+     const reply=result.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim();
+     if(!reply)return json(res,502,{error:'A resposta do Gemini veio vazia. Tente reformular.'});
+     return json(res,200,{reply});
+    }catch(error){
+     if(error.name==='AbortError')return json(res,504,{error:'O Gemini demorou para responder. Tente novamente.'});
+     throw error;
+    }finally{clearTimeout(timer)}
    }
    if(path==='/api/auth/logout'&&req.method==='POST'){await repo.deleteSession(auth.hash);res.setHeader('Set-Cookie',cookie('',0));return json(res,200,{ok:true})}
    if(path==='/api/auth/preferences'&&req.method==='PATCH'){const b=await body(req);if(!['it','en','ru'].includes(b.language))return json(res,400,{error:'Idioma inválido.'});await repo.setLanguage(auth.user.id,b.language);return json(res,200,{ok:true})}
