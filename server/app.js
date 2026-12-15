@@ -55,7 +55,7 @@ export function createApp(repo,{siteURL='http://localhost:3000',production=false
     await repo.setAiAccess(aiGrant[1],b.enabled);return json(res,200,{ok:true});
    }
    if(path==='/api/ai/chat'&&req.method==='POST'){
-    if(!await repo.aiAccess(auth.user.id))return json(res,403,{error:'A operadora ainda não liberou o chat de IA para esta conta.'});
+    if(!await repo.aiAccess(auth.user.id))return json(res,403,{error:'O proprietário ainda não liberou o chat de IA para esta conta.'});
     if(!process.env.GEMINI_API_KEY)return json(res,503,{error:'Chat preparado, aguardando a configuração da chave Gemini pelo servidor.'});
     const b=await body(req),message=typeof b.message==='string'?b.message.trim():'',history=Array.isArray(b.history)?b.history.slice(-12):[];
     if(!message||message.length>2000)return json(res,400,{error:'Escreva uma mensagem de até 2.000 caracteres.'});

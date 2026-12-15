@@ -1,4 +1,4 @@
-# PARLO 10 — Curso inicial de russo e sessões variadas
+# PARLO 11 — Curso inicial de russo e sessões variadas
 
 ## Mudanças desta entrega`r`n`r`n- Chat Tutor IA integrado à API Gemini por proxy no servidor; chave configurada somente em `.env` (`GEMINI_API_KEY`), com acesso bloqueado por padrão e autorizável por usuário pela conta operadora.`r`n- Defina `PARLO_OPERATOR_EMAIL` no `.env` com o e-mail cadastrado da conta que administrará permissões. Após atualizar o banco com `npm run db:migrate`, essa conta verá “Operadora” na navegação; o painel permite conceder e revogar o Tutor IA.`r`n- `GEMINI_MODEL` opcional (padrão `gemini-2.5-flash`). Enquanto a chave não estiver configurada, o chat explica que está aguardando a configuração.
 
