@@ -1,10 +1,6 @@
-# PARLO 11 — Curso inicial de russo e sessões variadas
+# PARLO 10 — Curso inicial de russo e sessões variadas
 
-## Mudanças desta entrega
-
-- Chat Tutor IA integrado à API Gemini por proxy no servidor; configure a chave somente no `.env` (`GEMINI_API_KEY`). O acesso começa bloqueado e é autorizado por usuário pela operadora.
-- Defina `PARLO_OPERATOR_EMAIL` no `.env` com o e-mail cadastrado da operadora. Execute `npm run db:migrate`; depois, ela verá “Operadora” na navegação e poderá liberar ou revogar acesso ao Tutor IA.
-- `GEMINI_MODEL` é opcional (padrão `gemini-2.5-flash`). Sem chave, o chat informa que aguarda a configuração.
+## Mudanças desta entrega`r`n`r`n- Chat Tutor IA integrado à API Gemini por proxy no servidor; chave configurada somente em `.env` (`GEMINI_API_KEY`), com acesso bloqueado por padrão e autorizável por usuário pela conta operadora.`r`n- Defina `PARLO_OPERATOR_EMAIL` no `.env` com o e-mail cadastrado da conta que administrará permissões. Após atualizar o banco com `npm run db:migrate`, essa conta verá “Operadora” na navegação; o painel permite conceder e revogar o Tutor IA.`r`n- `GEMINI_MODEL` opcional (padrão `gemini-2.5-flash`). Enquanto a chave não estiver configurada, o chat explica que está aguardando a configuração.
 
 - Italiano e inglês mantêm seus IDs, dados de progresso e sessões existentes. As lições usam vários formatos — tradução, associação, completar e montar frases — com alternativas embaralhadas. Erros registrados e revisões vencidas podem ser priorizados nas atividades.
 - Novo curso inicial de russo para falantes de português, com alfabeto cirílico e pronúncia, cumprimentos, apresentações, números, vocabulário cotidiano e gramática básica. São 6 unidades, 18 lições, vocabulário editorial próprio e 14 verificações de gramática.
