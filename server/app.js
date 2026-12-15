@@ -5,7 +5,7 @@ import {hashPassword,verifyPassword,newToken,tokenHash,validPassword,validState}
 const publicDir=new URL('../public/',import.meta.url);
 const assets={'/':'index.html','/index.html':'index.html','/styles.css':'styles.css','/app.js':'app.js','/vocabulary.js':'vocabulary.js','/grammar.js':'grammar.js','/courses.js':'courses.js','/learning.js':'learning.js','/progress-validator.cjs':'progress-validator.cjs','/english.js':'english.js','/privacidade':'privacy.html','/termos':'terms.html','/cookies':'cookies.html'};
 const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',cjs:'text/javascript; charset=utf-8'};
-const publicUser=u=>({id:u.id,email:u.email,name:u.name,preferred_language:u.preferred_language});
+const publicUser=u=>({id:u.id,email:u.email,name:u.name,preferred_language:u.preferred_language,is_operator:u.is_operator===true,ai_enabled:u.ai_enabled===true});
 export function createApp(repo,{siteURL='http://localhost:3000',production=false}={}){
  const origin=new URL(siteURL).origin,cookieName=production?'__Host-parlo_session':'parlo_session',limits=new Map();
  const dummyHash=hashPassword('unavailable-user-dummy-password');
@@ -44,6 +44,27 @@ export function createApp(repo,{siteURL='http://localhost:3000',production=false
    const auth=await session(req);
    if(path==='/api/auth/me'&&req.method==='GET')return json(res,200,{user:auth.user?publicUser(auth.user):null});
    if(!auth.user)return json(res,401,{error:'Entre na sua conta para continuar.'});
+   if(path==='/api/operator/users'&&req.method==='GET'){
+    if(!auth.user.is_operator)return json(res,403,{error:'Acesso exclusivo da conta operadora.'});
+    return json(res,200,{users:await repo.listUsers()});
+   }
+   const aiGrant=path.match(/^\/api\/operator\/users\/([0-9a-f-]{36})\/ai$/i);
+   if(aiGrant&&req.method==='PATCH'){
+    if(!auth.user.is_operator)return json(res,403,{error:'Acesso exclusivo da conta operadora.'});
+    const b=await body(req);if(typeof b.enabled!=='boolean')return json(res,400,{error:'Permissão inválida.'});
+    await repo.setAiAccess(aiGrant[1],b.enabled);return json(res,200,{ok:true});
+   }
+   if(path==='/api/ai/chat'&&req.method==='POST'){
+    if(!await repo.aiAccess(auth.user.id))return json(res,403,{error:'A operadora ainda não liberou o chat de IA para esta conta.'});
+    if(!process.env.GEMINI_API_KEY)return json(res,503,{error:'Chat preparado, aguardando a configuração da chave Gemini pelo servidor.'});
+    const b=await body(req),message=typeof b.message==='string'?b.message.trim():'',history=Array.isArray(b.history)?b.history.slice(-12):[];
+    if(!message||message.length>2000)return json(res,400,{error:'Escreva uma mensagem de até 2.000 caracteres.'});
+    if(await repo.hitLimit(tokenHash('ai:'+auth.user.id),30))return json(res,429,{error:'Você atingiu o limite temporário do chat. Tente novamente em 15 minutos.'});
+    const lang=['it','en','ru'].includes(b.language)?b.language:auth.user.preferred_language,language={it:'italiano',en:'inglês',ru:'russo'}[lang];
+    const contents=[...history.filter(m=>['user','model'].includes(m.role)&&typeof m.text==='string').map(m=>({role:m.role,parts:[{text:m.text.slice(0,2000)}]})),{role:'user',parts:[{text:message}]}];
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+    try{const model=process.env.GEMINI_MODEL||'gemini-2.5-flash',response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({system_instruction:{parts:[{text:`Você é o tutor de conversação do PARLO. Ajude o estudante a aprender ${language}, responda em português quando explicar regras, corrija erros com gentileza e proponha exemplos curtos. Mantenha as respostas concisas e adequadas a iniciantes.`}]},contents,generationConfig:{temperature:.7,maxOutputTokens:700}})});const result=await response.json().catch(()=>({}));if(!response.ok){console.error('Gemini request failed:',response.status);return json(res,502,{error:'O Gemini não conseguiu responder agora. Tente novamente.'})}const reply=result.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('').trim();if(!reply)return json(res,502,{error:'A resposta do Gemini veio vazia. Tente reformular.'});return json(res,200,{reply})}finally{clearTimeout(timer)}
+   }
    if(path==='/api/auth/logout'&&req.method==='POST'){await repo.deleteSession(auth.hash);res.setHeader('Set-Cookie',cookie('',0));return json(res,200,{ok:true})}
    if(path==='/api/auth/preferences'&&req.method==='PATCH'){const b=await body(req);if(!['it','en','ru'].includes(b.language))return json(res,400,{error:'Idioma inválido.'});await repo.setLanguage(auth.user.id,b.language);return json(res,200,{ok:true})}
    if(path==='/api/auth/password'&&req.method==='POST'){

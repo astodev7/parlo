@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS parlo_users (
  created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE parlo_users ADD COLUMN IF NOT EXISTS preferred_language text NOT NULL DEFAULT 'it';
+ALTER TABLE parlo_users ADD COLUMN IF NOT EXISTS is_operator boolean NOT NULL DEFAULT false;
+ALTER TABLE parlo_users ADD COLUMN IF NOT EXISTS ai_enabled boolean NOT NULL DEFAULT false;
 ALTER TABLE parlo_users DROP CONSTRAINT IF EXISTS parlo_users_preferred_language_check;
 ALTER TABLE parlo_users ADD CONSTRAINT parlo_users_preferred_language_check CHECK (preferred_language IN ('it','en','ru'));
 CREATE TABLE IF NOT EXISTS parlo_rate_limits (key_hash char(64) PRIMARY KEY, attempts integer NOT NULL, expires_at timestamptz NOT NULL);

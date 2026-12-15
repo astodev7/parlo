@@ -17,6 +17,14 @@ test('PostgreSQL + HTTP: accounts, sessions, isolation, language preference and 
   let r=await call('/api/auth/register',{method:'POST',body:{email:'one@example.com',name:'First',password:'safe-password-123',language:'en'}});assert.equal(r.status,201);assert.equal(r.data.user.preferred_language,'en');assert.match(r.cookie,/HttpOnly/);assert.match(r.cookie,/SameSite=Lax/);const one=r.cookie.split(';')[0];
   const first=await repo.findUser('one@example.com');assert.notEqual(first.password_hash,'safe-password-123');assert(await verifyPassword('safe-password-123',first.password_hash));const sessions=await db.query('SELECT token_hash FROM parlo_sessions');assert.equal(sessions.rows[0].token_hash.length,64);assert.notEqual(sessions.rows[0].token_hash,one.split('=')[1]);
   r=await call('/api/auth/register',{method:'POST',body:{email:'two@example.com',name:'Second',password:'another-password',language:'it'}});assert.equal(r.status,201);const two=r.cookie.split(';')[0];
+  assert.equal((await call('/api/operator/users',{cookie:one})).status,403);
+  assert.equal((await call('/api/ai/chat',{method:'POST',cookie:one,body:{message:'ciao',language:'it'}})).status,403);
+  await repo.ensureOperator('one@example.com');
+  const operatorLogin=await call('/api/auth/login',{method:'POST',body:{email:'one@example.com',password:'safe-password-123'}}),operatorCookie=operatorLogin.cookie.split(';')[0];
+  assert.equal(operatorLogin.data.user.is_operator,true);
+  assert.equal((await call('/api/operator/users',{cookie:operatorCookie})).status,200);
+  await repo.setAiAccess((await repo.findUser('two@example.com')).id,true);
+  assert.equal((await call('/api/ai/chat',{method:'POST',cookie:two,body:{message:'ciao',language:'it'}})).status,503);
   assert.equal((await call('/api/progress/en')).status,401);
   assert.equal((await call('/api/auth/login',{method:'POST',body:{email:'one@example.com',password:'wrong-password'}})).status,401);
   assert.equal((await call('/api/auth/login',{method:'POST',origin:'https://evil.invalid',body:{email:'one@example.com',password:'safe-password-123'}})).status,403);
